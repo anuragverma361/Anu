@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "User Settings",
+      "description": "Account-level preferences, parental PIN configuration, active profile, and promo code state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID owning this document." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "Owner email (private, owner-only read)." },
+        "activeProfileId": { "type": "string", "description": "Currently selected viewer profile ID." },
+        "parentalEnabled": { "type": "boolean", "description": "Whether parental control lock is active." },
+        "parentalPin": { "type": "string", "description": "4-6 digit parental control PIN." },
+        "preferredLanguage": { "type": "string", "description": "Default UI/audio language preference." },
+        "promoCodeApplied": { "type": "string", "description": "Demo promo code applied (e.g. WELCOME50)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "parentalEnabled", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "ViewerProfile": {
+      "title": "Viewer Profile",
+      "description": "Individual household viewer profile supporting Kids mode and maturity caps.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "kidsMode": { "type": "boolean" },
+        "avatarKey": { "type": "string" },
+        "language": { "type": "string" },
+        "maxMaturity": { "type": "string", "enum": ["U", "UA7", "UA13", "UA16", "A"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "kidsMode", "avatarKey", "language", "maxMaturity", "createdAt", "updatedAt"]
+    },
+    "WatchlistEntry": {
+      "title": "Watchlist Entry",
+      "description": "Saved movie, series, or live TV item in the user watchlist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "contentId": { "type": "string" },
+        "title": { "type": "string" },
+        "contentType": { "type": "string", "enum": ["MOVIE", "SERIES", "LIVE_TV", "OTT_LINK"] },
+        "language": { "type": "string" },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "contentId", "title", "contentType", "language", "addedAt"]
+    },
+    "WatchProgress": {
+      "title": "Watch Progress",
+      "description": "Continue watching playback position synced per content item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "contentId": { "type": "string" },
+        "title": { "type": "string" },
+        "positionMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "profileId": { "type": "string" },
+        "episodeLabel": { "type": "string" },
+        "language": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "contentId", "title", "positionMs", "durationMs", "profileId", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "Admin Managed Media Item",
+      "description": "Movies, web series, live channels, or official OTT hub links managed via Admin Panel.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "contentType": { "type": "string", "enum": ["MOVIE", "SERIES", "LIVE_TV", "OTT_LINK"] },
+        "category": { "type": "string" },
+        "language": { "type": "string" },
+        "maturityRating": { "type": "string", "enum": ["U", "UA7", "UA13", "UA16", "A"] },
+        "platformName": { "type": "string" },
+        "year": { "type": "integer" },
+        "rating": { "type": "string" },
+        "durationLabel": { "type": "string" },
+        "posterKey": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "streamUrl": { "type": "string" },
+        "deepLinkUrl": { "type": "string" },
+        "episodesLabel": { "type": "string" },
+        "subtitleLanguages": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "description", "contentType", "category",
+        "language", "maturityRating", "platformName", "year",
+        "rating", "durationLabel", "posterKey", "featured",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "HeroBanner": {
+      "title": "Hero Banner",
+      "description": "Featured home carousel banners managed from the Admin Panel.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "badge": { "type": "string" },
+        "ctaLabel": { "type": "string" },
+        "contentId": { "type": "string" },
+        "posterKey": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subtitle", "badge", "ctaLabel", "contentId", "posterKey", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "MediaCategory": {
+      "title": "Media Category",
+      "description": "Custom genre or hub categories managed from the Admin Panel.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "kind": { "type": "string", "enum": ["MOVIE", "SERIES", "LIVE_TV", "ALL"] },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "kind", "sortOrder", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Private owner-scoped account settings, parental PIN, and promo status."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/ViewerProfile" },
+      "description": "Household viewer profiles (Adult & Kids modes)."
+    },
+    "/users/{userId}/watchlist/{itemId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "Saved watchlist items per user."
+    },
+    "/users/{userId}/progress/{itemId}": {
+      "schema": { "$ref": "#/entities/WatchProgress" },
+      "description": "Continue watching playback timestamps per user."
+    },
+    "/users/{userId}/custom_content/{contentId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Admin-managed movies, web series, live TV channels, and OTT deep-link entries."
+    },
+    "/users/{userId}/custom_banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/HeroBanner" },
+      "description": "Admin-managed home hero banners."
+    },
+    "/users/{userId}/custom_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MediaCategory" },
+      "description": "Admin-managed categories."
+    }
+  }
+}

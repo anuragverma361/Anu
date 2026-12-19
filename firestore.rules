@@ -1,0 +1,286 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidMaturity(val) {
+      return val is string && val in ['U', 'UA7', 'UA13', 'UA16', 'A'];
+    }
+
+    function isValidContentType(val) {
+      return val is string && val in ['MOVIE', 'SERIES', 'LIVE_TV', 'OTT_LINK'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserSettings(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.parentalEnabled is bool &&
+        data.preferredLanguage is string && data.preferredLanguage.size() >= 1 && data.preferredLanguage.size() <= 32 &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'activeProfileId', 128) &&
+        isOptionalString(data, 'parentalPin', 6) &&
+        isOptionalString(data, 'promoCodeApplied', 32) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidViewerProfile(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        data.kidsMode is bool &&
+        data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 32 &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 32 &&
+        isValidMaturity(data.maxMaturity) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWatchlistEntry(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.contentId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        isValidContentType(data.contentType) &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 32 &&
+        isValidTimestamp(data.addedAt);
+    }
+
+    function isValidWatchProgress(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.contentId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.positionMs is int && data.positionMs >= 0 && data.positionMs <= 86400000 &&
+        data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 86400000 &&
+        data.profileId is string && data.profileId.size() >= 1 && data.profileId.size() <= 128 &&
+        isOptionalString(data, 'episodeLabel', 60) &&
+        isOptionalString(data, 'language', 32) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMediaItem(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+        isValidContentType(data.contentType) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+        data.language is string && data.language.size() >= 1 && data.language.size() <= 32 &&
+        isValidMaturity(data.maturityRating) &&
+        data.platformName is string && data.platformName.size() >= 1 && data.platformName.size() <= 60 &&
+        data.year is int && data.year >= 1900 && data.year <= 2100 &&
+        data.rating is string && data.rating.size() >= 1 && data.rating.size() <= 10 &&
+        data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 40 &&
+        data.posterKey is string && data.posterKey.size() >= 1 && data.posterKey.size() <= 40 &&
+        data.featured is bool &&
+        isOptionalString(data, 'posterUrl', 600) &&
+        isOptionalString(data, 'streamUrl', 600) &&
+        isOptionalString(data, 'deepLinkUrl', 600) &&
+        isOptionalString(data, 'episodesLabel', 40) &&
+        (!('subtitleLanguages' in data) || (
+          data.subtitleLanguages is list &&
+          data.subtitleLanguages.size() <= 10 &&
+          (data.subtitleLanguages.size() == 0 || data.subtitleLanguages[0] is string)
+        )) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHeroBanner(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 240 &&
+        data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 40 &&
+        data.ctaLabel is string && data.ctaLabel.size() >= 1 && data.ctaLabel.size() <= 40 &&
+        isValidId(data.contentId) &&
+        data.posterKey is string && data.posterKey.size() >= 1 && data.posterKey.size() <= 40 &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        isOptionalString(data, 'imageUrl', 600) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMediaCategory(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+        data.kind is string && data.kind in ['MOVIE', 'SERIES', 'LIVE_TV', 'ALL'] &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules (strictly owner-scoped) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'parentalEnabled', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'activeProfileId', 'parentalEnabled', 'parentalPin', 'preferredLanguage', 'promoCodeApplied', 'createdAt', 'updatedAt']) &&
+        isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSettings(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'activeProfileId', 'parentalEnabled', 'parentalPin', 'preferredLanguage', 'promoCodeApplied', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /profiles/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(profileId) &&
+          incoming().keys().hasAll(['userId', 'name', 'kidsMode', 'avatarKey', 'language', 'maxMaturity', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'kidsMode', 'avatarKey', 'language', 'maxMaturity', 'createdAt', 'updatedAt']) &&
+          isValidViewerProfile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(profileId) &&
+          isValidViewerProfile(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'kidsMode', 'avatarKey', 'language', 'maxMaturity', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /watchlist/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(itemId) &&
+          incoming().keys().hasAll(['userId', 'contentId', 'title', 'contentType', 'language', 'addedAt']) &&
+          incoming().keys().hasOnly(['userId', 'contentId', 'title', 'contentType', 'language', 'addedAt']) &&
+          isValidWatchlistEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(itemId) &&
+          isValidWatchlistEntry(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().contentId == existing().contentId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'contentType', 'language', 'addedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /progress/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(itemId) &&
+          incoming().keys().hasAll(['userId', 'contentId', 'title', 'positionMs', 'durationMs', 'profileId', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'contentId', 'title', 'positionMs', 'durationMs', 'profileId', 'episodeLabel', 'language', 'createdAt', 'updatedAt']) &&
+          isValidWatchProgress(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(itemId) &&
+          isValidWatchProgress(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().contentId == existing().contentId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'positionMs', 'durationMs', 'profileId', 'episodeLabel', 'language', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /custom_content/{contentId} {
+        allow get: if isOwner(userId) && isValidId(contentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(contentId) &&
+          incoming().keys().hasAll(['userId', 'title', 'description', 'contentType', 'category', 'language', 'maturityRating', 'platformName', 'year', 'rating', 'durationLabel', 'posterKey', 'featured', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'description', 'contentType', 'category', 'language', 'maturityRating', 'platformName', 'year', 'rating', 'durationLabel', 'posterKey', 'posterUrl', 'streamUrl', 'deepLinkUrl', 'episodesLabel', 'subtitleLanguages', 'featured', 'createdAt', 'updatedAt']) &&
+          isValidMediaItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(contentId) &&
+          isValidMediaItem(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'contentType', 'category', 'language', 'maturityRating', 'platformName', 'year', 'rating', 'durationLabel', 'posterKey', 'posterUrl', 'streamUrl', 'deepLinkUrl', 'episodesLabel', 'subtitleLanguages', 'featured', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(contentId);
+      }
+
+      match /custom_banners/{bannerId} {
+        allow get: if isOwner(userId) && isValidId(bannerId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(bannerId) &&
+          incoming().keys().hasAll(['userId', 'title', 'subtitle', 'badge', 'ctaLabel', 'contentId', 'posterKey', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'subtitle', 'badge', 'ctaLabel', 'contentId', 'posterKey', 'imageUrl', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          isValidHeroBanner(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(bannerId) &&
+          isValidHeroBanner(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'badge', 'ctaLabel', 'contentId', 'posterKey', 'imageUrl', 'sortOrder', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bannerId);
+      }
+
+      match /custom_categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(categoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(categoryId) &&
+          incoming().keys().hasAll(['userId', 'name', 'kind', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'kind', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          isValidMediaCategory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(categoryId) &&
+          isValidMediaCategory(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'kind', 'sortOrder', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(categoryId);
+      }
+    }
+  }
+}

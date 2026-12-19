@@ -1,0 +1,6 @@
+{
+  "name": "ANUFLIX OTT",
+  "description": "All-in-one OTT streaming hub for Mobile and Android TV with Movies, Web Series, Live TV, Watchlist, Profiles, Parental Controls, Official OTT links, and Admin Panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
